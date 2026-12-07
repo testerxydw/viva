@@ -53,7 +53,8 @@ func paintTableRows(f *Frame, t *TableDecl, rows Rect, First, Last int, top, con
 // They share the body's content extents and offsets; a bar sits in the gutter the
 // spec asked for and over the body's edge when it did not.
 func paintTableScrollbars(f *Frame, t *TableDecl, r, body Rect, Content gfx.Size, offsetX, offsetY, frozenWidth float32) {
-	revealed := f.GetPage() == nil || f.GetPage().PointerOver(r) || t.GetState().Scroll.GetDragging()
+	_, inPointerPass, _ := f.Surface.PointerPass()
+	revealed := f.GetPage() == nil || f.GetPage().PointerOver(r) || t.GetState().Scroll.GetDragging() || inPointerPass
 	label := t.GetSpec().ScrollbarLabel
 	if label == "" {
 		label = "Table rows"
