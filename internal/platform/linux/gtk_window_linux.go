@@ -450,18 +450,27 @@ func (w *gtkWindow) SetAlwaysOnTop(enabled bool) error {
 
 func (w *gtkWindow) Show() {
 	w.app.enqueue(func() {
-		if !w.closed {
-			switch {
-			case w.g.widgetIsVisible(w.toplevel) == 0:
-				w.g.widgetShowAll(w.toplevel)
-			case w.minimized:
-				w.g.windowDeiconify(w.toplevel)
-			case !w.app.wayland && w.config.WindowMode != platform.WindowNotification:
-				w.g.windowPresent(w.toplevel)
-			}
-			// A Wayland client cannot raise its window: gtk_window_present on a window that is
-			// mapped never returns in GDK 3.24 (it spins in the event source), and the compositor
-			// decides what is in front.
+		if w.closed {
+			return
+		}
+		wasHidden := w.g.widgetIsVisible(w.toplevel) == 0
+		switch {
+		case wasHidden:
+			w.g.widgetShowAll(w.toplevel)
+		case w.minimized:
+			w.g.windowDeiconify(w.toplevel)
+		case !w.app.wayland && w.config.WindowMode != platform.WindowNotification:
+			w.g.windowPresent(w.toplevel)
+		}
+		// A Wayland client cannot raise its window: gtk_window_present on a window that is
+		// mapped never returns in GDK 3.24 (it spins in the event source), and the compositor
+		// decides what is in front.
+		if wasHidden && w.maximized && w.g.windowIsMaximized(w.toplevel) == 0 {
+			// Withdrawing a window lets a window manager drop its maximized state, and
+			// remapping restores the saved frame floating. The application only knows the
+			// window was hidden; the maximized state it expects lives here. A manager that
+			// kept the state is left alone.
+			w.g.windowMaximize(w.toplevel)
 		}
 	})
 }
